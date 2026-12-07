@@ -78,7 +78,7 @@ let written = 0;
 
 // Written beside the file and renamed over it, so a crash leaves one or the
 // other whole.
-async function writeWhole(path: string, text: string): Promise<void> {
+export async function writeWhole(path: string, text: string): Promise<void> {
 	await mkdir(dirname(path), { recursive: true });
 	written += 1;
 	const temporary = `${path}.${process.pid}.${written}.tmp`;

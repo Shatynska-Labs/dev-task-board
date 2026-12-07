@@ -698,8 +698,26 @@ export function projectPageStart(
 	workspaceNames: string[] = [],
 	held?: ProjectState,
 	starred: Set<string> = new Set(),
+	note?: string,
 ): string {
-	return `${layoutStart(projectName, true)}${projectHeading(workspaceName, projectName, workspaceNames)}${starsForm(workspaceName, projectName)}${phase(heldPart(held, starred))}`;
+	return `${layoutStart(projectName, true)}${projectHeading(workspaceName, projectName, workspaceNames)}${noteBlock(workspaceName, projectName, note)}${starsForm(workspaceName, projectName)}${phase(heldPart(held, starred))}`;
+}
+
+// The project's note, drawn once before the parts, since it depends on no read.
+// The toggle has no data-key, so the page's script leaves it closed after a save.
+function noteBlock(
+	workspaceName: string,
+	projectName: string,
+	note: string | undefined,
+): string {
+	const text = note ?? "";
+	const shown =
+		note === undefined
+			? '<p class="empty">No note. Write what this project is heading for.</p>'
+			: `<p class="text">${escapeHtml(note)}</p>`;
+	// HTML drops one line break directly after <textarea>, so one is written
+	// there for a note that begins with its own.
+	return `<section class="note" id="note"><h2>Focus</h2>\n<details class="edit"><summary>${note === undefined ? "Write a note" : "Edit"}</summary><form method="post" action="${href(workspaceName, projectName, "note")}"><textarea name="note" placeholder="What matters most in this project right now">\n${escapeHtml(text)}</textarea><div class="actions"><button type="submit">Save</button><span class="meta">Stored on this machine, not in the repository.</span></div></form></details>\n${shown}</section>\n`;
 }
 
 // The page's one form, which every part's star buttons submit.
@@ -735,8 +753,9 @@ export function renderProject(
 	state: ProjectState | undefined,
 	workspaceNames: string[] = [],
 	starred: Set<string> = new Set(),
+	note?: string,
 ): string {
-	return `${layoutStart(projectName, true)}${projectHeading(workspaceName, projectName, workspaceNames)}${starsForm(workspaceName, projectName)}${projectPageEnd(state, starred)}`;
+	return `${layoutStart(projectName, true)}${projectHeading(workspaceName, projectName, workspaceNames)}${noteBlock(workspaceName, projectName, note)}${starsForm(workspaceName, projectName)}${projectPageEnd(state, starred)}`;
 }
 
 export function renderStarFailed(
@@ -747,6 +766,18 @@ export function renderStarFailed(
 	return page(
 		"Star not saved",
 		"<h1>The star could not be saved</h1>",
+		`<div class="notice">${escapeHtml(reason)}</div>\n<p class="meta"><a href="${href(workspaceName, projectName)}">Back to ${escapeHtml(projectName)}</a></p>`,
+	);
+}
+
+export function renderNoteFailed(
+	workspaceName: string,
+	projectName: string,
+	reason: string,
+): string {
+	return page(
+		"Note not saved",
+		"<h1>The note could not be saved</h1>",
 		`<div class="notice">${escapeHtml(reason)}</div>\n<p class="meta"><a href="${href(workspaceName, projectName)}">Back to ${escapeHtml(projectName)}</a></p>`,
 	);
 }

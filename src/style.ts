@@ -154,4 +154,17 @@ li.could .name, li.could .desc { opacity: .55 }
 .row + .row { border-top: 1px solid var(--line) }
 .counts { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right }
 .failed { color: var(--warn) }
+/* The project's note, first on its page: its toggle at the heading's right. */
+.note { display: grid; position: relative }
+.note details.edit > summary { list-style: none; cursor: pointer; color: var(--work); font-size: 13px; position: absolute; right: 0; top: 0 }
+.note details.edit[open] > summary { color: var(--muted) }
+.note .text { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--work); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 }
+.note .empty { color: var(--muted); font-size: 13px; margin: 0 }
+.note details.edit[open] ~ .text, .note details.edit[open] ~ .empty { display: none }
+.note form { display: grid; gap: 8px }
+.note textarea { font: inherit; min-height: 8em; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); resize: vertical }
+.note .actions { display: flex; gap: 8px; align-items: center }
+.note button { font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer }
+.note button:hover { border-color: var(--work); color: var(--work) }
+.note summary:focus-visible, .note textarea:focus-visible, .note button:focus-visible { outline: 2px solid var(--work); outline-offset: 2px }
 `;

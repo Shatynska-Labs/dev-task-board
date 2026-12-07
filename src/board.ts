@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { loadNotes, type Notes, NotesError, notesPath } from "./notes.js";
 import { bindPort, holderOf, PortRefused } from "./port.js";
 import { createReads } from "./reads.js";
 import { type BoardState, startServer } from "./server.js";
@@ -88,6 +89,17 @@ async function readStars(): Promise<Stars> {
 	}
 }
 
+async function readNotes(): Promise<Notes> {
+	try {
+		return await loadNotes(notesPath(process.env, homedir()));
+	} catch (error) {
+		if (error instanceof NotesError) {
+			throw new StartRefused(error.message);
+		}
+		throw error;
+	}
+}
+
 // Asks on the terminal; an ended or interrupted input answers nothing.
 function ask(question: string): Promise<string | undefined> {
 	return new Promise((resolve) => {
@@ -123,6 +135,7 @@ export async function startBoard(requested?: number): Promise<void> {
 		const { workspaces } = settings;
 		const port = requested ?? settings.port ?? DEFAULT_PORT;
 		const stars = await readStars();
+		const notes = await readNotes();
 		const reads = createReads(workspaces, {
 			toolPath: fileURLToPath(new URL("../vendor/task-board", import.meta.url)),
 			limitMs: READ_LIMIT_MS,
@@ -134,6 +147,7 @@ export async function startBoard(requested?: number): Promise<void> {
 			workspaces,
 			reads,
 			stars,
+			notes,
 			settings: {
 				view: () => settingsView(file, home),
 				async save(action) {
