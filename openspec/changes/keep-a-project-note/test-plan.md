@@ -152,3 +152,7 @@ New tests, `npx vitest run tests/notes*.test.ts`:
 - `tsc --noEmit` reports only `TS2307` for `../src/notes.js` in the two files that import it.
 
 Full suite after writing, `npm test`: 46 files (41 passed, 5 failed — the five new ones), 741 passed (the baseline's 728 plus the 13 above), 37 failed (all new), 2 skipped. Every existing test's result is unchanged.
+
+## Dispositions
+
+All nine entries above are **kept** local. The reason: `docs/backlog/share-the-test-arrangement.md` moves exactly this kind of duplicated arrangement (reads and stars stubs, HTTP clients, board starters, part and page readers) into `tests/support/` for every file at once, and each of the stars tests these copy from is already listed there. Promoting them here would either leave the stars files on their own copies or move those files too, beyond this change's scope. The entry's "Also takes" now names `tests/notes.test.ts`, `tests/notes-saved.test.ts`, `tests/notes-server.test.ts`, `tests/notes-parts.test.ts` and `tests/notes-board.test.ts`, kept for it by this change, with the textarea reader and the line-keeping text reader as additions `tests/support/page.ts` lacks.
