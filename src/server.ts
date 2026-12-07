@@ -4,12 +4,14 @@ import {
 	type ServerResponse,
 } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { Notes } from "./notes.js";
 import type { Reads } from "./reads.js";
 import {
 	projectPageEnd,
 	projectPageStart,
 	quickPart,
 	renderIndex,
+	renderNoteFailed,
 	renderNotFound,
 	renderOverview,
 	renderSettings,
@@ -33,6 +35,8 @@ export type BoardState = {
 	reads: Pick<Reads, "get" | "refresh" | "quick">;
 	// Absent, nothing is starred and no star can be kept.
 	stars?: Stars;
+	// Absent, no project has a note and none can be kept.
+	notes?: Notes;
 	// Absent, there is no settings page.
 	settings?: {
 		view(): SettingsView;
@@ -48,7 +52,16 @@ const NO_STARS: Stars = {
 	},
 };
 
+const NO_NOTES: Notes = {
+	note: () => undefined,
+	save: async () => {
+		throw new Error("this board keeps no notes");
+	},
+};
+
 const BODY_LIMIT = 4096;
+// A note percent-encoded: a Cyrillic character takes six bytes.
+const NOTE_BODY_LIMIT = 65536;
 
 const HEADERS = {
 	"content-type": "text/html; charset=utf-8",
@@ -70,13 +83,14 @@ function projectPage(
 	reads: BoardState["reads"],
 	// Called as each part is drawn, so a star set meanwhile shows in it.
 	starred: () => Set<string>,
+	note: string | undefined,
 ): Streamed {
 	return async (response) => {
 		response.writeHead(200, HEADERS);
 		// Taken before the reads start, so it is what was held when asked.
 		const held = reads.get(workspace, project);
 		response.write(
-			projectPageStart(workspace, project, names, held, starred()),
+			projectPageStart(workspace, project, names, held, starred(), note),
 		);
 		let fullEnded = false;
 		const full = reads.refresh(workspace, project).then(() => {
@@ -148,8 +162,13 @@ async function pageFor(
 	if (found === undefined) {
 		return undefined;
 	}
-	return projectPage(workspace.name, project, names, reads, () =>
-		stars.starred(found.path),
+	return projectPage(
+		workspace.name,
+		project,
+		names,
+		reads,
+		() => stars.starred(found.path),
+		(state.notes ?? NO_NOTES).note(found.path),
 	);
 }
 
@@ -169,20 +188,19 @@ function projectAt(url: string, workspaces: Workspace[]) {
 // "aborted" where the client went away before it ended.
 function bodyOf(
 	request: IncomingMessage,
+	limit = BODY_LIMIT,
 ): Promise<string | "long" | "aborted"> {
 	return new Promise((resolve) => {
 		const chunks: Buffer[] = [];
 		let length = 0;
 		request.on("data", (chunk: Buffer) => {
 			length += chunk.length;
-			if (length <= BODY_LIMIT) {
+			if (length <= limit) {
 				chunks.push(chunk);
 			}
 		});
 		request.on("end", () => {
-			resolve(
-				length > BODY_LIMIT ? "long" : Buffer.concat(chunks).toString("utf8"),
-			);
+			resolve(length > limit ? "long" : Buffer.concat(chunks).toString("utf8"));
 		});
 		request.on("error", () => resolve("aborted"));
 	});
@@ -259,6 +277,66 @@ async function setStar(
 		.map(encodeURIComponent)
 		.join("/");
 	redirect(response, `/${address}#${encodeURIComponent(stream)}`);
+}
+
+// A project's note from its page, checked as a star is, with a larger body.
+async function saveNote(
+	request: IncomingMessage,
+	response: ServerResponse,
+	state: BoardState,
+	address: string,
+): Promise<void> {
+	const target = projectAt(address, state.workspaces);
+	if (target === undefined) {
+		request.resume();
+		answer(response, 404, renderNotFound());
+		return;
+	}
+	if (!fromOwnPage(request)) {
+		request.resume();
+		answer(response, 403, renderNotFound());
+		return;
+	}
+	const body = await bodyOf(request, NOTE_BODY_LIMIT);
+	if (body === "aborted") {
+		response.destroy();
+		return;
+	}
+	if (body === "long") {
+		answer(response, 413, renderNotFound());
+		return;
+	}
+	const fields = [...new URLSearchParams(body)];
+	const [field] = fields;
+	if (fields.length !== 1 || field === undefined || field[0] !== "note") {
+		answer(response, 400, renderNotFound());
+		return;
+	}
+	const { workspace, project } = target;
+	try {
+		await (state.notes ?? NO_NOTES).save(project.path, field[1]);
+	} catch (error) {
+		answer(
+			response,
+			500,
+			renderNoteFailed(
+				workspace.name,
+				project.name,
+				error instanceof Error ? error.message : String(error),
+			),
+		);
+		return;
+	}
+	const at = [workspace.name, project.name].map(encodeURIComponent).join("/");
+	redirect(response, `/${at}#note`);
+}
+
+// The project's address a note's address names: /<workspace>/<project>/note.
+function noteAddress(path: string): string | undefined {
+	const segments = path.split("/");
+	return segments.length === 4 && segments[3] === "note"
+		? segments.slice(0, 3).join("/")
+		: undefined;
 }
 
 // Whether a POST comes from the board's own page.
@@ -346,9 +424,12 @@ export function startServer(
 		}
 		const path = (request.url ?? "").split("?")[0];
 		if (request.method === "POST") {
+			const note = noteAddress(path ?? "");
 			await (path === "/settings"
 				? saveSettings(request, response, state)
-				: setStar(request, response, state));
+				: note !== undefined
+					? saveNote(request, response, state, note)
+					: setStar(request, response, state));
 			return;
 		}
 		if (
