@@ -11,13 +11,13 @@ export const STYLE = `
   --done: #5bb78f; --work: #7fb0f5; --work-soft: #1f3250; --warn: #e3a955; --warn-soft: #3c2e17; color-scheme: dark } }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.5 }
 main { max-width: 1180px; margin: 0 auto; padding: 0 16px 56px; display: grid; gap: 32px }
-header.project { /* held at the top, fading into the page below */ position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 20px 0 8px; margin-bottom: -16px }
+header.project { /* held at the top, fading into the page below */ position: sticky; top: 0; z-index: 12; background: var(--bg); padding: 20px 0 8px; margin-bottom: -16px }
 header.project h1 { line-height: 36px; padding-right: min(300px, 42%) }
 header.project::after { content: ""; position: absolute; left: -16px; right: -16px; top: 100%; height: 28px; background: linear-gradient(var(--bg), transparent); pointer-events: none }
 body > main > header:not(.project) { padding-top: 28px }
 [id] { scroll-margin-top: 140px }
 @media (max-width: 639px) { [id] { scroll-margin-top: 200px } }
-.stamp { /* the read time, at the right, level with the name under the workspace's link */ position: fixed; z-index: 11; top: 43.5px; right: max(16px, calc((100vw - 1180px) / 2)); width: min(280px, 40%); min-height: 36px; color: var(--muted); font-size: 12px; line-height: 18px; margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: flex-end; text-align: right; gap: 6px }
+.stamp { /* the read time, at the right, level with the name under the workspace's link */ position: fixed; z-index: 13; top: 43.5px; right: max(16px, calc((100vw - 1180px) / 2)); width: min(280px, 40%); min-height: 36px; color: var(--muted); font-size: 12px; line-height: 18px; margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: flex-end; text-align: right; gap: 6px }
 .spin { display: inline-block; font-size: 15px; color: var(--work); animation: spin 1.2s linear infinite }
 body:has(.tabs) .stamp { /* or under the tabs */ top: 72.5px }
 @keyframes spin { to { transform: rotate(360deg) } }
@@ -56,6 +56,11 @@ h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: v
 details.group { background: var(--panel); border: 1px solid var(--line); border-radius: 8px }
 details.group > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center }
 summary::-webkit-details-marker { display: none }
+/* An open block's heading, held under the project's heading at the height the
+   page's script measures, and passing under it at the block's end; while one is
+   held, the heading's fade would lie over it, so it is lifted. */
+details.group[open] > summary { position: sticky; top: var(--head, 0px); z-index: 11; background: var(--panel); border-radius: 8px 8px 0 0; box-shadow: 0 1px 0 var(--line) }
+.held header.project::after { display: none }
 .tabs .settings-link { margin-left: auto }
 .meta.way { display: flex; gap: 16px; justify-content: space-between }
 .meta.way .settings-link:only-child { margin-left: auto }
@@ -109,6 +114,14 @@ details[open].task .more::before { content: "hide" }
 .full { font-size: 13.5px; color: var(--muted); margin: 6px 0 0 106px; max-width: 72ch; overflow-wrap: anywhere }
 .full code, .def code, .desc code { font-family: var(--mono); font-size: .93em }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px }
+/* At a middling width a task's waits and last commit take a second line, so its text keeps its width. */
+@media (640px < width < 1100px) {
+  .rowgrid, details.task > summary { grid-template-columns: 96px minmax(0, 1fr) 58px 58px 56px }
+  .rowgrid > :nth-child(5), details.task > summary > :nth-child(5) { grid-column: 2; grid-row: 2 }
+  .rowgrid > :nth-child(6), details.task > summary > :nth-child(6) { grid-column: 3 / 5; grid-row: 2 }
+  .rowgrid > :nth-child(7), details.task > summary > :nth-child(7) { grid-column: 5; grid-row: 1 }
+  .rowhead > :nth-child(5), .rowhead > :nth-child(6) { display: none }
+}
 @media (max-width: 640px) {
   .work { grid-template-columns: 1fr }
   .workhead, .rowhead { display: none }
