@@ -1,6 +1,7 @@
 // The one script a project's page carries, embedded as this function's source:
-// it sets a star in place, and keeps which blocks are open, and how far the page
-// is scrolled, across a reload. It reads nothing and starts no read. It closes
+// it sets a star in place, keeps which blocks are open, and how far the page is
+// scrolled, across a reload, holds an open block's heading under the project's,
+// and returns to a block closed from below. It reads nothing and starts no read. It closes
 // over nothing from this module, so that its source runs on its own.
 export function pageScript(win: Window & typeof globalThis): void {
 	const doc = win.document;
@@ -49,6 +50,51 @@ export function pageScript(win: Window & typeof globalThis): void {
 		Array.from(part.querySelectorAll<HTMLDetailsElement>("details[data-key]"));
 	const has = (record: Record<string, boolean>, key: string): boolean =>
 		Object.hasOwn(record, key);
+
+	// The project's heading's height, under which an open block's heading is held.
+	const headHeight = (): number => {
+		const head = doc.querySelector("header.project");
+		return head === null ? 0 : head.getBoundingClientRect().height;
+	};
+	// While an open block's heading is held under it, the heading's fade is lifted.
+	const markHeld = (): void => {
+		const line = headHeight();
+		const held = Array.from(
+			doc.querySelectorAll("details.group[open] > summary"),
+		).some(
+			(summary) => Math.abs(summary.getBoundingClientRect().top - line) < 1,
+		);
+		doc.documentElement.classList.toggle("held", held);
+	};
+	const measure = (): void => {
+		if (doc.querySelector("header.project") === null) return;
+		doc.documentElement.style.setProperty("--head", `${headHeight()}px`);
+		markHeld();
+	};
+	let framed = false;
+	const markSoon = (): void => {
+		if (framed) return;
+		framed = true;
+		win.requestAnimationFrame(() => {
+			framed = false;
+			markHeld();
+		});
+	};
+	// A block the operator closed, scrolled back into view below the headings
+	// still held above it, where its top is above them.
+	const returnTo = (block: Element): void => {
+		let line = headHeight();
+		for (
+			let holder = block.parentElement?.closest("details.group[open]");
+			holder;
+			holder = holder.parentElement?.closest("details.group[open]")
+		) {
+			const summary = holder.querySelector(":scope > summary");
+			if (summary !== null) line += summary.getBoundingClientRect().height;
+		}
+		const top = block.getBoundingClientRect().top;
+		if (top < line) win.scrollBy(0, top - line - 8);
+	};
 
 	const showStar = (button: HTMLButtonElement, on: boolean): void => {
 		const name = button.value;
@@ -109,17 +155,28 @@ export function pageScript(win: Window & typeof globalThis): void {
 			if (key !== null) {
 				changed.set(key, !(block as HTMLDetailsElement).open);
 			}
+			if (
+				block.classList.contains("group") &&
+				(block as HTMLDetailsElement).open
+			) {
+				win.requestAnimationFrame(() => {
+					if (!(block as HTMLDetailsElement).open) returnTo(block);
+				});
+			}
 		}
 	});
 
 	doc.addEventListener("scroll", () => {
 		if (reached === null || win.scrollY !== reached) scrolled = true;
+		markSoon();
 	});
+	win.addEventListener("resize", measure);
 
 	// Called after each part arrives: sets its blocks as the operator left them,
 	// else as remembered, and returns to the remembered position until the
 	// operator scrolls.
 	(win as unknown as { dtbRestore: () => void }).dtbRestore = () => {
+		measure();
 		const part = shownPart();
 		if (part === null) return;
 		for (const block of blocksIn(part)) {
