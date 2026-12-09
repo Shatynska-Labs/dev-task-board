@@ -192,6 +192,9 @@ export function pageScript(win: Window & typeof globalThis): void {
 			win.scrollTo(0, remembered.y);
 			reached = win.scrollY;
 		}
+		// The part's blocks are open as left only now, and a scroll to where the
+		// page already is fires no event, so what is held is checked again.
+		markHeld();
 	};
 
 	win.addEventListener("pagehide", () => {
