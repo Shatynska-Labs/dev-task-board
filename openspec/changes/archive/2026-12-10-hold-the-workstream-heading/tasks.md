@@ -17,4 +17,5 @@
 
 ## 4. Confirm
 
-- [ ] 4.1 After the release is approved, run `npx dev-task-board@0.19.0`, open a long workstream, scroll through it and see its heading held below the project's heading, close it from there and land at it, and narrow the window to about 1000px and see a task's waits and last commit on a second line; the operator confirms.
+- [x] 4.1 After the release is approved, run `npx dev-task-board@0.19.0`, open a long workstream, scroll through it and see its heading held below the project's heading, close it from there and land at it, and narrow the window to about 1000px and see a task's waits and last commit on a second line; the operator confirms.
+  - Confirmed by the operator on 2026-12-10: 0.19.0 approved and published, and run with `npx dev-task-board@0.19.0`; the held heading, the return on closing and the two-line rows work.
