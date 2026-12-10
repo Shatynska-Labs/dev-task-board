@@ -17,4 +17,5 @@
 
 ## 4. Confirm
 
-- [ ] 4.1 After the release is approved, run `npx dev-task-board@0.18.0`, write a note on a project's page, save it, reload and restart the board, and see the note above "In work" each time; the operator confirms.
+- [x] 4.1 After the release is approved, run `npx dev-task-board@0.18.0`, write a note on a project's page, save it, reload and restart the board, and see the note above "In work" each time; the operator confirms.
+  - Confirmed by the operator on 2026-12-09: 0.18.0 approved and published, run with `npx dev-task-board@0.18.0`, and reported working; archived on their word on 2026-12-10.
